@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>🚗 Smart WiFi Car Control 🚗</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Roboto', sans-serif;
+      background: linear-gradient(to right, #1c92d2, #f2fcfe);
+      margin: 0;
+      padding: 0;
+      text-align: center;
+      color: #333;
+    }
+
+    h2 {
+      margin-top: 20px;
+      color: #fff;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.4);
+    }
+
+    .card {
+      background: rgba(255,255,255,0.9);
+      margin: 20px auto;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+      max-width: 400px;
+    }
+
+    img {
+      width: 100%;
+      border-radius: 10px;
+      border: 3px solid #4CAF50;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 80px 80px 80px;
+      grid-gap: 15px;
+      justify-content: center;
+      margin: 20px 0;
+    }
+
+    button {
+      width: 80px;
+      height: 80px;
+      font-size: 25px;
+      border: none;
+      border-radius: 15px;
+      cursor: pointer;
+      transition: transform 0.1s;
+      background: #4CAF50;
+      color: white;
+      box-shadow: 0 5px #388E3C;
+    }
+
+    button:hover { transform: scale(1.1); }
+    button:active { transform: scale(0.95); box-shadow: 0 2px #388E3C; }
+
+    .stop {
+      background: #f44336;
+      box-shadow: 0 5px #c62828;
+    }
+
+    input[type=range] {
+      width: 80%;
+      margin: 15px 0;
+    }
+
+    .sensor {
+      text-align: left;
+      margin-top: 10px;
+      font-size: 18px;
+    }
+
+    .sensor span {
+      font-weight: bold;
+      color: #4CAF50;
+    }
+  </style>
+</head>
+<body>
+
+<h2>🚗 Smart WiFi Car Control 🚗</h2>
+
+<div class="card">
+  <!-- CAMERA -->
+  <img id="cam" src="http://192.168.4.2:4747/video" alt="Car Camera"><br>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <div></div>
+    <button onpointerdown="sendCmd('forward')" onpointerup="sendCmd('stop')">⬆</button>
+    <div></div>
+
+    <button onpointerdown="sendCmd('left')" onpointerup="sendCmd('stop')">⬅</button>
+    <button class="stop" onclick="sendCmd('stop')">⏹</button>
+    <button onpointerdown="sendCmd('right')" onpointerup="sendCmd('stop')">➡</button>
+
+    <div></div>
+    <button onpointerdown="sendCmd('backward')" onpointerup="sendCmd('stop')">⬇</button>
+    <div></div>
+  </div>
+
+  <!-- SPEED CONTROL -->
+  <h3>⚡ Speed</h3>
+  <input type="range" min="200" max="1023" value="800" step="10" oninput="setSpeed(this.value)">
+
+  <!-- SENSOR DATA -->
+  <div class="sensor">
+    <p>Distance: <span id="distance">--</span> cm</p>
+    <p>PIR: <span id="pir">--</span></p>
+    <p>Gas: <span id="gas">--</span></p>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<script>
+  // 🔥 Replace with your Firebase config
+  var firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    databaseURL: "https://esp8266-wifi-car-default-rtdb.firebaseio.com/",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "",
+    messagingSenderId: "",
+    appId: ""
+  };
+  firebase.initializeApp(firebaseConfig);
+
+  var db = firebase.database();
+
+  // Send movement command
+  function sendCmd(cmd) {
+    db.ref('command').set(cmd);
+  }
+
+  // Set speed
+  function setSpeed(val) {
+    db.ref('speed').set(parseInt(val));
+  }
+
+  // Read sensor data every second
+  function updateSensors() {
+    db.ref('sensor').once('value').then(snap => {
+      let data = snap.val() || {};
+      document.getElementById('distance').innerText = data.distance ?? '--';
+      document.getElementById('pir').innerText = data.pir ? "Motion" : "No Motion";
+      document.getElementById('gas').innerText = data.gas ?? '--';
+    });
+  }
+
+  setInterval(updateSensors, 1000);
+</script>
+
+</body>
+</html>
